@@ -62,6 +62,10 @@ function liveView(main, j) {
   const wrap = h('div', { class: 'lv' });
   main.append(wrap);
   function score() { const f = st.ev.filter(e => e.k === 'gf').length, c = st.ev.filter(e => e.k === 'gc').length; return m.campo === 'Visitante' ? c + ' - ' + f : f + ' - ' + c; }
+  // tiros: los goles cuentan como tiro (menos los de propia puerta del rival)
+  const shotsF = (ev, half) => ev.filter(e => (e.k === 'tf' || (e.k === 'gf' && !e.own)) && (!half || halfOf(e.min, st.dur) === half)).length;
+  const shotsC = (ev, half) => ev.filter(e => (e.k === 'tc' || e.k === 'gc') && (!half || halfOf(e.min, st.dur) === half)).length;
+  function shotsLine() { const f = shotsF(st.ev), c = shotsC(st.ev); if (!st.ev.some(e => e.k === 'tf' || e.k === 'tc')) return null; return h('div', { class: 'lv-shots' }, LV('Tiros ', 'Shots ') + (m.campo === 'Visitante' ? c + ' · ' + f : f + ' · ' + c)); }
   function addEv(e) { st.n = (st.n || 0) + 1; st.ev.push({ ...e, n: st.n }); save(); if (navigator.vibrate) navigator.vibrate(30); }
   function evText(e) {
     if (e.k === 'sub') return ['🔁', h('span', { class: 'in' }, '▲ ' + nm(e.in)), ' ', h('span', { class: 'out' }, '▼ ' + nm(e.out))];
@@ -69,6 +73,8 @@ function liveView(main, j) {
     if (e.k === 'gc') return ['⚽ ', LV('Gol de ', 'Goal by ') + (m.rival || LV('el rival', 'the opponent'))];
     if (e.k === 'ya') return ['🟨 ', nm(e.pid)];
     if (e.k === 'rc') return ['🟥 ', nm(e.pid)];
+    if (e.k === 'tf') return ['🎯 ', LV('Tiro nuestro', 'Our shot')];
+    if (e.k === 'tc') return ['🎯 ', LV('Tiro de ', 'Shot by ') + (m.rival || LV('el rival', 'the opponent'))];
     return [];
   }
   function drawSetup() {
@@ -112,7 +118,7 @@ function liveView(main, j) {
     const fieldOpts = () => [...on].map(opt);
     wrap.replaceChildren(h('div', { class: 'lv-stick' },
       h('div', { class: 'lv-top panel' },
-        h('div', { class: 'lv-sc' }, h('span', { class: 'lv-t' }, m.campo === 'Visitante' ? (m.rival || LV('Rival', 'Opp.')) : M.cfg.team), h('span', { class: 'lv-score' }, score()), h('span', { class: 'lv-t r' }, m.campo === 'Visitante' ? M.cfg.team : (m.rival || LV('Rival', 'Opp.')))),
+        h('div', { class: 'lv-sc' }, h('span', { class: 'lv-t' }, m.campo === 'Visitante' ? (m.rival || LV('Rival', 'Opp.')) : M.cfg.team), h('span', { class: 'lv-score' }, score()), h('span', { class: 'lv-t r' }, m.campo === 'Visitante' ? M.cfg.team : (m.rival || LV('Rival', 'Opp.')))), shotsLine(),
         h('div', { class: 'lv-cl' }, clockEl, h('span', { class: 'pill' }, phaseL)),
         h('div', { class: 'controls', style: 'justify-content:center' }, ctrl)),
       h('div', { class: 'lv-acts' },
@@ -128,6 +134,8 @@ function liveView(main, j) {
           addEv({ k: 'gf', min: liveMin(st), pid: pid === '__own' ? null : pid, own: pid === '__own', ast });
         }),
         act(LV('⚽ Gol rival', '⚽ Their goal'), 'gc', () => { addEv({ k: 'gc', min: liveMin(st) }); }),
+        act(LV('🎯 Tiro nuestro', '🎯 Our shot'), 'tf', () => { addEv({ k: 'tf', min: liveMin(st) }); }),
+        act(LV('🎯 Tiro rival', '🎯 Their shot'), 'tc', () => { addEv({ k: 'tc', min: liveMin(st) }); }),
         act('🟨 ' + LV('Amarilla', 'Yellow'), 'ya', async () => { const pid = await livePick(LV('Amarilla para…', 'Yellow card for…'), [...on, ...bench].map(opt)); if (!pid) return; addEv({ k: 'ya', min: liveMin(st), pid }); }),
         act('🟥 ' + LV('Roja', 'Red'), 'rc', async () => { const pid = await livePick(LV('Roja para…', 'Red card for…'), fieldOpts()); if (!pid) return; addEv({ k: 'rc', min: liveMin(st), pid }); }),
         h('button', { type: 'button', class: 'lv-act undo', disabled: !st.ev.length, onclick: () => { const e = st.ev[st.ev.length - 1]; if (e && confirm(LV('¿Deshacer el último? ', 'Undo the last one? ') + e.min + "' " + evText(e).map(x => typeof x === 'string' ? x : x.textContent).join(''))) { st.ev.pop(); save(); } } }, LV('↶ Deshacer', '↶ Undo')))),
@@ -171,6 +179,7 @@ function liveView(main, j) {
     const doc = { ...d0, j, date: d0.date ?? todaySerial(), dur: st.dur, acta, goals,
       gf1: fav.filter(e => halfOf(e.min, st.dur) === 1).length, gf2: fav.filter(e => halfOf(e.min, st.dur) === 2).length,
       gc1: con.filter(e => halfOf(e.min, st.dur) === 1).length, gc2: con.filter(e => halfOf(e.min, st.dur) === 2).length };
+    if (st.ev.some(e => e.k === 'tf' || e.k === 'tc')) Object.assign(doc, { tf1: shotsF(st.ev, 1), tf2: shotsF(st.ev, 2), tc1: shotsC(st.ev, 1), tc2: shotsC(st.ev, 2) });
     delete doc.id;
     try {
       await writeDoc('matches', d0.id || 'j' + pad2(j), doc);
@@ -230,7 +239,7 @@ VIEWS.partidos = function (main) {
 .lv-pick { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; }
 .lv-pick-in { background: var(--panel); width: min(640px, 100%); max-height: 85vh; overflow: auto; border-radius: 18px 18px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
 .lv-pick-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; }
-@media (min-width: 641px) { .lv-pick { align-items: center; } .lv-pick-in { border-radius: 18px; } .lv-acts { grid-template-columns: repeat(6, 1fr); } }
+@media (min-width: 641px) { .lv-pick { align-items: center; } .lv-pick-in { border-radius: 18px; } .lv-acts { grid-template-columns: repeat(4, 1fr); } }
 `));
 })();
 

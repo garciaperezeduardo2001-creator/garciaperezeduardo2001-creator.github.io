@@ -1261,6 +1261,9 @@ function welcomeView() {
     style: `width:30px;height:30px;border-radius:8px;background:${hx};border:2px solid ${hx === color ? 'var(--ink)' : 'transparent'};cursor:pointer`,
     onclick: () => { color = hx; paint(); upd(); applyTheme({ color, crest }); } })));
   paint(); upd();
+  // copia en la nube marcada por defecto al crear el equipo (se puede desmarcar)
+  const cloudOk = typeof nubeOn === 'function' && nubeOn() && !cbGet(cbCodeKey);
+  const cloudChk = h('input', { type: 'checkbox', id: 'w-cloud', checked: cloudOk });
   const createBtn = h('button', { class: 'btn primary', type: 'button', onclick: async () => {
     const name = nameIn.value.trim(); if (!name) { toast('Escribe el nombre del equipo', true); nameIn.focus(); return; }
     const cat = catSel.value, dur = catDur(cat);
@@ -1269,6 +1272,7 @@ function welcomeView() {
       await store.db.collection('teamlist').doc('main').set(clean({ name, cat, crest, color }));
       await writeDoc('table', 'main', { rows: [{ t: name, us: true }], baseJ: 0 });
       await writeDoc('config', 'main', { ...DEFAULT_CFG, team: name, start: serialOf(startIn.value) ?? DEFAULT_CFG.start, dur, compMin: Math.round(dur / 2), hooper: 18, missStreak: 3, acwrMode: 'ewma', trainDays: [0, 2, 4], lineOf: { ...DEFAULT_LINE } });
+      if (cloudOk && cloudChk.checked && !cbGet(cbCodeKey)) { cbSet(cbCodeKey, cbNewCode()); cbSet(CB_AUTO, '1'); cbSchedule(15000); }
       toast('Equipo creado'); UI.ad = { step: 'players' }; location.hash = 'aldia';
     } catch (e) { console.error(e); toast(errText(e), true); createBtn.disabled = false; }
   } }, 'Crear mi equipo');
@@ -1288,6 +1292,7 @@ function welcomeView() {
       h('div', { class: 'section-gap controls', style: 'gap:12px' }, prev,
         h('button', { class: 'btn', type: 'button', onclick: () => fileIn.click() }, 'Subir escudo'), fileIn),
       h('div', { class: 'section-gap' }, h('div', { class: 'sub', style: 'margin-bottom:6px;font-weight:700' }, 'Color de la app'), sw),
+      cloudOk ? h('label', { class: 'w-cloud section-gap' }, cloudChk, h('span', null, h('b', null, 'Guardar una copia cifrada en la nube (recomendado)'), h('small', null, 'Si pierdes o cambias de móvil, recuperas todo con tu código. Es gratis y solo tú puedes leerla. Puedes desactivarla cuando quieras en Plantilla → Copia en la nube.'))) : null,
       h('div', { class: 'bar-actions' }, createBtn),
       h('div', { class: 'note' }, 'Podrás añadir más equipos (fútbol 11, fútbol 7 o fútbol sala) desde el botón Equipos.')),
     h('div', { class: 'panel section-gap', style: 'max-width:640px;margin:14px auto 0' },

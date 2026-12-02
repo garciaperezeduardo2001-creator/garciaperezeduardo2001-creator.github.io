@@ -157,7 +157,7 @@ const MC_SPECS = [
   { n: 5, first: ['jugador', 'player'], has: 'acwr', spec: { compact: true, title: [0], badge: 4, main: [1, 3], more: [2] } },                                // resumen: semana
   { n: 24, first: ['jugador', 'player'], spec: { compact: true, title: [0, 1], main: [5, 7, 8], more: [4, 2, 3, 6, 17, 18, 23], sort: true } },                            // estadísticas
   { n: 13, first: ['fecha', 'date'], spec: { compact: true, title: [0, 1], badge: 3, act: [12], main: [7, 10], more: [5, 6, 2, 4, 8, 9, 11] } },        // sesiones
-  { n: 13, first: ['dorsal', 'no.'], spec: { form: true, title: [0, 1], act: [12], main: [3, 4], more: [2, 5, 6, 7, 8, 9, 10, 11] } },  // plantilla
+  { n: 13, first: ['dorsal', 'no.'], spec: { form: true, title: [0, 1], tail: [12], main: [3, 4], more: [2, 5, 6, 7, 8, 9, 10, 11] } },  // plantilla (Eliminar, dentro de «Más campos» para no pulsarlo sin querer)
   { n: 6, first: ['día', 'day'], spec: { title: [0], badge: 1, main: [2, 3, 4], more: [5] } }                                          // planificación
 ];
 const MC_SKIP_FIRST = ['#', 'local', 'home'];
@@ -201,7 +201,7 @@ function mcCardify(t, spec, heads) {
   if (!rows.length) return;
   if (rows.some(r => [...r.cells].some(c => c.colSpan > 1))) return; // filas especiales: se deja como tabla
   const list = h('div', { class: 'mc-list' });
-  const used = new Set([...(spec.title || []), spec.badge, ...(spec.act || []), ...(spec.main || []), ...(spec.more || [])].filter(x => x != null));
+  const used = new Set([...(spec.title || []), spec.badge, ...(spec.act || []), ...(spec.tail || []), ...(spec.main || []), ...(spec.more || [])].filter(x => x != null));
   if (spec.days) for (let k = spec.days[0]; k <= spec.days[1]; k++) used.add(k);
   const extra = heads.map((_, k) => k).filter(k => !used.has(k));
   // cada fila es una tarjeta; se guarda cómo hacerla para las filas que se añadan después (p. ej., «+ Añadir jugador»)
@@ -248,7 +248,8 @@ function mcCardify(t, spec, heads) {
     const moreIdx = [...(spec.more || []), ...extra].filter(k => c[k] && !mcEmpty(c[k]) && heads[k]);
     if (moreIdx.length) {
       const mg = h('div', { class: 'mc-grid' }); moreIdx.forEach(k => mg.append(mcField(c[k], heads[k])));
-      card.append(h('details', { class: 'mc-more' }, h('summary', null, spec.form ? MB('Más campos', 'More fields') : MB('Más datos', 'More data')), mg));
+      const tl = (spec.tail || []).filter(k => c[k] && !mcEmpty(c[k])).map(k => mcMove(c[k], h('div', { class: 'mc-tail' })));
+      card.append(h('details', { class: 'mc-more' }, h('summary', null, spec.form ? MB('Más campos', 'More fields') : MB('Más datos', 'More data')), mg, ...tl));
     }
     card._row = r; r._mcCard = card; r.dataset.mcd = '1';
     return card;

@@ -1155,7 +1155,7 @@ playerExtras = function (M, p) {
 
 /* ---------- año de nacimiento en Plantilla ---------- */
 // en el móvil la plantilla se ve en tarjetas: con la columna nueva tiene 14 columnas
-setTimeout(() => { try { MC_SPECS.push({ n: 14, first: ['dorsal', 'no.'], spec: { form: true, title: [0, 1], act: [13], main: [3, 4, 5], more: [2, 6, 7, 8, 9, 10, 11, 12] } }); } catch (_) {} }, 0);
+setTimeout(() => { try { MC_SPECS.push({ n: 14, first: ['dorsal', 'no.'], spec: { form: true, title: [0, 1], tail: [13], main: [3, 4, 5], more: [2, 6, 7, 8, 9, 10, 11, 12] } }); } catch (_) {} }, 0);
 const vPlant32 = VIEWS.plantilla;
 VIEWS.plantilla = function (main) {
   vPlant32(main);

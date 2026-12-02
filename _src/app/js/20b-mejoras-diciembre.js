@@ -1,0 +1,57 @@
+/* ==DIC26-START== */
+
+/* ================= diciembre 2026: cabecera compacta en el móvil, borrar jugador sin sustos, tiros en el directo y código de la copia en la nube ================= */
+const DZ = (es, en) => LANG === 'en' ? en : es;
+const CB_AUTO = 'mt-cloud-auto';   // la copia se activó al crear el equipo: falta enseñar el código
+
+/* ---- inicio: el código de recuperación de la copia, hasta que el entrenador confirme que lo ha guardado ---- */
+function cbCodeCard() {
+  const code = cbGet(cbCodeKey);
+  if (!code || cbGet(CB_AUTO) !== '1' || store.fromSnap) return null;
+  const nice = code.replace(/[^0-9A-Z]/gi, '').replace(/(.{4})(?=.)/g, '$1-');
+  const box = h('div', { class: 'panel section-gap cb-nudge dz-code', 'data-noi18n': '' },
+    h('div', { class: 'cb-n-ic', 'aria-hidden': 'true' }, '🔑'),
+    h('div', { class: 'cb-n-tx' }, h('b', null, DZ('Apunta tu código de recuperación', 'Write down your recovery code')),
+      h('div', { class: 'sub' }, DZ('Tu copia en la nube está activada. Si pierdes o cambias de móvil, este código es lo único que permite recuperar tus equipos: guárdalo fuera del móvil (una nota, una foto en otro dispositivo, un correo a ti mismo).', 'Your cloud backup is on. If you lose or change phone, this code is the only way to get your teams back: keep it somewhere outside this phone.')),
+      h('div', { class: 'cb-code dz-code-v' }, nice)),
+    h('div', { class: 'cb-n-act' },
+      h('button', { class: 'btn', type: 'button', onclick: async e => {
+        const b = e.currentTarget;
+        try { await navigator.clipboard.writeText(nice); b.textContent = DZ('Copiado ✓', 'Copied ✓'); } catch (_) { toast(DZ('No se pudo copiar: apúntalo a mano', 'Could not copy: write it down'), true); }
+      } }, DZ('Copiar código', 'Copy code')),
+      h('button', { class: 'btn primary', type: 'button', onclick: () => { cbSet(CB_AUTO, null); box.remove(); toast(DZ('Perfecto. Lo tienes también en Plantilla → Copia en la nube.', 'Great. It is also in Squad → Cloud backup.')); } }, DZ('Ya lo he guardado', 'I have saved it'))));
+  return box;
+}
+const vResDZ = VIEWS.resumen;
+VIEWS.resumen = function (main) {
+  vResDZ(main);
+  const c = cbCodeCard(); if (!c) return;
+  const head = main.querySelector(':scope > .view-head');
+  if (head) head.after(c); else main.prepend(c);
+};
+
+(function css() {
+  document.head.append(h('style', { id: 'dz-css' }, `
+/* cabecera del móvil: la lupa sube a la primera fila, junto al nombre del equipo */
+@media (max-width: 640px) {
+  header.top .brand { column-gap: 8px; row-gap: 10px; }
+  header.top .brandid { order: 0; flex: 1 1 calc(100% - 50px); max-width: calc(100% - 50px); min-width: 0; }
+  header.top #psBtn { order: 1; }
+  header.top .headbtns { order: 2; }
+  header.top .tb-wrap { order: 3; margin-left: auto; }
+}
+/* plantilla en el móvil: «Eliminar jugador» al final de «Más campos» */
+.mc-tail { display: flex; justify-content: flex-end; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); }
+/* directo: tiros */
+.lv-shots { text-align: center; font: 600 .82rem/1.2 var(--body); color: var(--ink-2); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.lv-act.tf, .lv-act.tc { background: var(--panel); }
+/* bienvenida: casilla de la copia en la nube */
+.w-cloud { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--accent-soft); cursor: pointer; }
+.w-cloud input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
+.w-cloud span { display: grid; gap: 3px; }
+.w-cloud small { color: var(--ink-2); font-size: .82rem; line-height: 1.35; }
+.dz-code-v { margin-top: 8px; user-select: all; }
+`));
+})();
+
+/* ==DIC26-END== */

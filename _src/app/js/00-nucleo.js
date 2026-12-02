@@ -1243,7 +1243,7 @@ function vPlantilla(main) {
         h('td', null, numIn(pre + 'fcmax', p.fcmax, 'n s', { disabled: !edit, 'aria-label': 'FC máx' })),
         h('td', null, numIn(pre + 'fcrest', p.fcrest, 'n s', { disabled: !edit, 'aria-label': 'FC reposo' })),
         ...['goals', 'ast', 'ya', 'rc', 'gc'].map(k => h('td', null, numIn(pre + 'pv-' + k, pv[k] || '', 'n s', { disabled: !edit }))),
-        edit ? h('td', { class: 'stick-r' }, h('button', { class: 'btn sm danger', type: 'button', 'aria-label': 'Eliminar ' + (p.name || 'jugador'), title: 'Eliminar jugador', onclick: e => askDelete(p, e.target.closest('tr') || (e.target.closest('.mc-card') || {})._row) }, 'Eliminar')) : null);
+        edit ? h('td', { class: 'stick-r' }, h('button', { class: 'btn sm danger', type: 'button', 'aria-label': 'Eliminar ' + (p.name || 'jugador'), title: 'Eliminar jugador', onclick: e => askDelete(p, e.target.closest('tr') || (e.target.closest('.mc-card') || {})._row) }, isMob() ? 'Eliminar jugador' : 'Eliminar')) : null);
     };
     M.players.forEach(p => tb.append(rowFor(p)));
     const usedI = new Set(M.players.map(p => p.i));
