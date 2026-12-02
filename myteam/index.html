@@ -1079,7 +1079,7 @@ function vResumen(main) {
     h('div', { class: 'kpis' },
       kpi('Partidos', P.length), kpi(LANG === 'en' ? 'W · D · L' : 'V · E · D', `${V} · ${E} · ${D}`), kpi('Puntos', P.reduce((t, m) => t + m.pts, 0)),
       kpi(LANG === 'en' ? 'Goals for · against' : 'Goles a favor · en contra', `${P.reduce((t, m) => t + m.gf, 0)} · ${P.reduce((t, m) => t + m.gc, 0)}`),
-      kpi('Posición', pos), kpi('Tiros / partido', P.length ? fmt1(mean(P.map(m => (m.tf1 || 0) + (m.tf2 || 0)))) : '—')),
+      kpi('Posición', pos), kpi(LANG === 'en' ? 'Clean sheets' : 'Porterías a cero', P.length ? (() => { const n = P.filter(m => !m.gc).length; return `${n} · ${Math.round(n / P.length * 100)}%`; })() : '—')),
     h('div', { class: 'panel', style: 'margin-bottom:14px' }, h('h3', null, 'Últimos resultados'),
       P.length ? h('div', { class: 'chips' }, P.map(m => h('button', { class: 'chip', type: 'button', onclick: () => { UI.j = m.j; go('partidos'); } },
         h('span', { class: 'j' }, 'J' + m.j), h('span', { class: 'sc' }, scoreText(m)), h('span', { class: 'muted', style: 'font-size:.7rem;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, shortRival(m.rival)), h('span', { class: 'bar ' + m.res }))))
