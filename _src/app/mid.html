@@ -1,0 +1,195 @@
+<script>
+/* Vestuario app: base de datos local (IndexedDB, con respaldo en localStorage) con la misma interfaz que la de Claude */
+(function () {
+  window.__APP = true; window.__MYTEAM = true;
+  const mem = {};            // ruta de colección -> { id: datos }
+  const listeners = {};      // ruta -> [fn]
+  const clone = o => o == null ? o : JSON.parse(JSON.stringify(o));
+  let idb = null;
+  const LS = 'myteam:';
+  const ready = new Promise(resolve => {
+    const fromLS = () => { try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(LS)) mem[k.slice(LS.length)] = JSON.parse(localStorage.getItem(k)); } } catch (_) {} };
+    let req;
+    try { req = indexedDB.open('myteam', 1); } catch (_) { fromLS(); resolve(); return; }
+    req.onupgradeneeded = () => req.result.createObjectStore('cols');
+    req.onerror = () => { fromLS(); resolve(); };
+    req.onsuccess = () => {
+      idb = req.result;
+      const tx = idb.transaction('cols', 'readonly'), st = tx.objectStore('cols');
+      const cur = st.openCursor();
+      cur.onsuccess = () => { const c = cur.result; if (c) { mem[c.key] = c.value; c.continue(); } else resolve(); };
+      cur.onerror = () => { fromLS(); resolve(); };
+    };
+  });
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (_) {}
+  const persist = path => new Promise((ok, ko) => {
+    const val = mem[path] || {};
+    if (idb) {
+      const tx = idb.transaction('cols', 'readwrite');
+      tx.objectStore('cols').put(val, path);
+      tx.oncomplete = () => ok(); tx.onerror = () => ko({ code: 'quota_exceeded', message: 'No hay espacio en el móvil' });
+    } else { try { localStorage.setItem(LS + path, JSON.stringify(val)); ok(); } catch (e) { ko({ code: 'quota_exceeded', message: 'No hay espacio en el móvil' }); } }
+  });
+  const snap = path => ({ docs: Object.entries(mem[path] || {}).map(([id, b]) => ({ id, exists: true, data: () => clone(b) })) });
+  const notify = path => (listeners[path] || []).slice().forEach(fn => { try { fn(snap(path)); } catch (e) { console.error(e); } });
+  const docRef = (path, id) => ({
+    id,
+    async get() { await ready; const b = (mem[path] || {})[id]; return { id, exists: b !== undefined, data: () => clone(b) }; },
+    async set(b) { await ready; (mem[path] = mem[path] || {})[id] = clone(b); await persist(path); notify(path); },
+    async delete() { await ready; if (mem[path]) { delete mem[path][id]; await persist(path); } notify(path); }
+  });
+  const db = {
+    collection: path => ({
+      onSnapshot(next) {
+        const L = (listeners[path] = listeners[path] || []); L.push(next);
+        ready.then(() => { if (L.includes(next)) next(snap(path)); });
+        return () => { const i = L.indexOf(next); if (i >= 0) L.splice(i, 1); };
+      },
+      async get() { await ready; return snap(path); },
+      doc: id => docRef(path, id)
+    }),
+    doc: p => { const i = p.lastIndexOf('/'); return docRef(p.slice(0, i), p.slice(i + 1)); }
+  };
+  const user = { canEdit: async () => false, can: async () => true, isOwner: async () => true };
+  const downloads = {
+    async save({ filename, data }) {
+      const type = /\.json$/i.test(filename) ? 'application/json' : /\.html?$/i.test(filename) ? 'text/html' : /\.pdf$/i.test(filename) ? 'application/pdf' : /\.xlsx$/i.test(filename) ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'application/octet-stream';
+      const blob = new Blob([data], { type });
+      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+      const file = new File([blob], filename, { type });
+      const canFiles = (() => { try { return !!(navigator.canShare && navigator.canShare({ files: [file] })); } catch (_) { return false; } })();
+      try {
+        if (canFiles && (ios || /Android/i.test(navigator.userAgent))) {
+          await navigator.share({ files: [file], title: filename });
+          return;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') throw { code: 'declined' };
+        // Safari solo deja compartir justo después de tocar un botón; si el archivo tardó en prepararse, se pide un toque más
+        if (canFiles) return await new Promise((res, rej) => {
+          const box = document.createElement('div');
+          box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Archivo listo');
+          box.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9999;background:#12201a;color:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35);font:600 15px system-ui,-apple-system,sans-serif;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+          const en = (document.documentElement.lang || '').startsWith('en');
+          const t = document.createElement('span'); t.style.flex = '1 1 160px'; t.textContent = (en ? 'Ready: ' : 'Listo: ') + filename;
+          const go = document.createElement('button'); go.type = 'button'; go.textContent = en ? 'Save or share' : 'Guardar o compartir';
+          go.style.cssText = 'font:700 15px system-ui;border:0;border-radius:10px;padding:10px 14px;background:#4ade80;color:#0b2414';
+          const no = document.createElement('button'); no.type = 'button'; no.textContent = '✕'; no.setAttribute('aria-label', en ? 'Close' : 'Cerrar');
+          no.style.cssText = 'font:700 16px system-ui;border:0;border-radius:10px;padding:10px 12px;background:transparent;color:#fff';
+          go.onclick = async () => { try { await navigator.share({ files: [file], title: filename }); box.remove(); res(); } catch (er) { if (er && er.name === 'AbortError') { box.remove(); rej({ code: 'declined' }); } else { box.remove(); const u = URL.createObjectURL(blob); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); res(); } } };
+          no.onclick = () => { box.remove(); rej({ code: 'declined' }); };
+          box.append(t, go, no); document.body.append(box); go.focus();
+        });
+      }
+      const url = URL.createObjectURL(blob);
+      // en la app instalada de iPhone un enlace de descarga no hace nada: se abre el archivo para guardarlo desde ahí
+      if (ios && navigator.standalone) { window.open(url, '_blank'); setTimeout(() => URL.revokeObjectURL(url), 60000); return; }
+      const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+  };
+  window.claude = { use: async n => n === 'db' ? db : n === 'user' ? user : n === 'downloads' ? downloads : null };
+  if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+})();
+</script>
+<script>window.NUBE_CFG={"apiKey": "AIzaSyCRBCeWaIHeVzrzZdnJezbrMVE2iKhrY88", "projectId": "my-team-app-2477e", "appId": "1:516560385940:web:9355a566b6668b81160181"};/* My Team · App Check (opcional): si hay clave de reCAPTCHA configurada, cada llamada a Firebase lleva un justificante de que viene de la app de verdad */
+(function () {
+  var C = window.NUBE_CFG || {};
+  if (!C.appCheckSiteKey || !C.appId || !window.fetch) return;
+  var of = window.fetch.bind(window), tok = null, exp = 0, pend = null;
+  var css = document.createElement('style'); css.textContent = '.grecaptcha-badge{visibility:hidden}'; (document.head || document.documentElement).appendChild(css);
+  function loadRc() {
+    return new Promise(function (res, rej) {
+      if (window.grecaptcha && window.grecaptcha.execute) return window.grecaptcha.ready(res);
+      var s = document.createElement('script'); s.src = 'https://www.google.com/recaptcha/api.js?render=' + encodeURIComponent(C.appCheckSiteKey);
+      s.onload = function () { window.grecaptcha.ready(res); }; s.onerror = rej; document.head.appendChild(s);
+    });
+  }
+  function get() {
+    if (tok && Date.now() < exp - 60000) return Promise.resolve(tok);
+    if (pend) return pend;
+    pend = loadRc().then(function () { return window.grecaptcha.execute(C.appCheckSiteKey, { action: 'fire_app_check' }); })
+      .then(function (rt) {
+        var pn = String(C.appId).split(':')[1];
+        return of('https://firebaseappcheck.googleapis.com/v1/projects/' + pn + '/apps/' + C.appId + ':exchangeRecaptchaV3Token?key=' + C.apiKey,
+          { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recaptchaV3Token: rt }) });
+      })
+      .then(function (r) { if (!r.ok) throw new Error('appcheck ' + r.status); return r.json(); })
+      .then(function (j) { tok = j.token; exp = Date.now() + (parseFloat(j.ttl) || 3600) * 1000; pend = null; return tok; })
+      .catch(function (e) { pend = null; console.warn(e); return null; });
+    return pend;
+  }
+  var HOSTS = /^https:\/\/(firestore|identitytoolkit|securetoken)\.googleapis\.com\//;
+  window.fetch = function (input, init) {
+    var u = typeof input === 'string' ? input : (input && input.url) || '';
+    if (!HOSTS.test(u)) return of(input, init);
+    return get().then(function (t) {
+      if (!t) return of(input, init);
+      init = init || {};
+      var hd = new Headers(init.headers || (typeof input !== 'string' && input.headers) || {}); hd.set('X-Firebase-AppCheck', t);
+      return of(input, Object.assign({}, init, { headers: hd }));
+    });
+  };
+})();
+</script>
+<script>/* My Team · vista del cuerpo técnico: ?ver=ID#k=CLAVE abre los datos compartidos (cifrados) en solo lectura */
+(function () {
+  const q = new URLSearchParams(location.search), id = q.get('ver');
+  if (!id || !/^[A-Za-z0-9_-]{16,40}$/.test(id)) return;
+  const hp = new URLSearchParams(location.hash.replace(/^#/, '').split('&').filter(x => /^(k|e)=/.test(x)).join('&'));
+  const fk = hp.get('k') || sessionStorage.getItem('mt-ver-k-' + id);
+  const fe = hp.get('e') || sessionStorage.getItem('mt-ver-e-' + id);
+  if (hp.get('e')) sessionStorage.setItem('mt-ver-e-' + id, hp.get('e'));
+  // quita las claves de la barra de direcciones (se quedan solo en esta pestaña)
+  if (hp.get('k') || hp.get('e')) { try { sessionStorage.setItem('mt-ver-k-' + id, hp.get('k') || fk); history.replaceState(null, '', location.pathname + location.search + '#resumen'); } catch (_) {} }
+  const CFG = window.NUBE_CFG || {};
+  window.__VIEWER = { id, k: fk, e: /^[A-Za-z0-9_-]{20,40}$/.test(fe || '') ? fe : null };
+  const KEY = 'mt-ver-' + id;
+  const orig = window.claude && window.claude.use;
+  let cached = null; try { cached = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (_) {}
+  const b64d = s => { const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+  async function fetchSnap() {
+    if (!CFG.apiKey || !CFG.projectId) throw new Error('cfg');
+    if (!fk) throw new Error('key');
+    sessionStorage.setItem('mt-ver-k-' + id, fk);
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${CFG.projectId}/databases/(default)/documents/compartido/${id}?key=${CFG.apiKey}&quotaUser=t${Date.now()}`, { cache: 'no-store' });
+    if (r.status === 404) throw new Error('gone');
+    if (!r.ok) throw new Error('http ' + r.status);
+    const f = (await r.json()).fields || {};
+    const raw = b64d(f.d.stringValue), iv = raw.slice(0, 12), ct = raw.slice(12);
+    const key = await crypto.subtle.importKey('raw', b64d(fk), 'AES-GCM', false, ['decrypt']);
+    const gz = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+    const txt = await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    return { at: f.at && f.at.timestampValue, txt };
+  }
+  const shell = msg => {
+    const d = document.createElement('div'); d.id = 'verLoad';
+    d.style.cssText = 'position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:#f4f6f3;font:600 16px system-ui,sans-serif;color:#24302a;text-align:center;padding:24px';
+    d.textContent = msg; (document.body || document.documentElement).append(d); return d;
+  };
+  if (cached && cached.txt) {
+    // datos ya descifrados: la app arranca en solo lectura con ellos
+    const s = document.createElement('script'); s.type = 'application/json'; s.id = 'snap'; s.textContent = cached.txt.replace(/</g, '\\u003c');
+    document.body.append(s);
+    if (window.claude) window.claude.use = async n => n === 'db' ? null : n === 'downloads' && orig ? orig(n) : null;
+    // comprueba de vez en cuando si el entrenador ha guardado cambios
+    const check = async () => { try { const x = await fetchSnap(); if (x.at && x.at !== cached.at) { sessionStorage.setItem(KEY, JSON.stringify(x)); location.reload(); } } catch (e) { if (String(e.message) === 'gone') { sessionStorage.removeItem(KEY); location.reload(); } } };
+    setInterval(() => { if (document.visibilityState === 'visible') check(); }, 120000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+    addEventListener('load', () => {
+      const b = document.createElement('div'); b.className = 'ver-band';
+      b.style.cssText = 'background:#163a24;color:#fff;font:600 13px system-ui,sans-serif;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;text-align:center';
+      b.textContent = '👀 Vista del cuerpo técnico · solo lectura · se actualiza sola';
+      document.body.prepend(b);
+    });
+    return;
+  }
+  // primera apertura: descarga, descifra y recarga
+  if (window.claude) window.claude.use = () => new Promise(() => {});
+  const box = shell('Cargando los datos del equipo…');
+  fetchSnap().then(x => { sessionStorage.setItem(KEY, JSON.stringify(x)); location.reload(); })
+    .catch(e => { const m = String(e.message);
+      box.textContent = m === 'gone' ? 'Este enlace ya no está activo. Pide uno nuevo al entrenador.' : m === 'key' ? 'Al enlace le falta la clave. Ábrelo tal cual te lo enviaron, completo.' : m === 'cfg' ? 'La vista compartida aún no está disponible.' : 'No se han podido cargar los datos. Comprueba la conexión y vuelve a abrir el enlace.'; });
+})();
+</script>
+<script>window.__SRC_URL="app-src.json";</script>

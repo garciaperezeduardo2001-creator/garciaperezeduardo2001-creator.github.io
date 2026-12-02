@@ -1,0 +1,98 @@
+[
+ [
+  "pre",
+  "<title>My Team</title>",
+  "<title>Vestuario Juvenil A</title>",
+  1
+ ],
+ [
+  "pre",
+  "<script defer src=\"https://cdnjs.cloudflare.com/ajax/libs/xlsx/",
+  "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/xlsx/",
+  1
+ ],
+ [
+  "pre",
+  "--accent: #15803d;          /* chalkboard navy: UI accent */\n  --accent-soft: #e3f4e8;",
+  "--accent: #23408e;          /* chalkboard navy: UI accent */\n  --accent-soft: #e6ebf7;",
+  1
+ ],
+ [
+  "pre",
+  "--accent: #4ade80; --accent-soft: #163a24;",
+  "--accent: #8ea6ec; --accent-soft: #1f2a45;",
+  2
+ ],
+ [
+  "pre",
+  "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48ZGVmcz48Y2xpcFBhdGggaWQ9InJyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExNiIvPjwvY2xpcFBhdGg+PGZpbHRlciBpZD0ic2QiIHg9Ii0xMCUiIHk9Ii0xMCUiIHdpZHRoPSIxMjAlIiBoZWlnaHQ9IjEzMCUiPjxmZURyb3BTaGFkb3cgZHg9IjAiIGR5PSI4IiBzdGREZXZpYXRpb249IjgiIGZsb29kLWNvbG9yPSIjMDUyZTE2IiBmbG9vZC1vcGFjaXR5PSIuNDUiLz48L2ZpbHRlcj48L2RlZnM+PHJlY3QgeD0iMC4wIiB5PSIwIiB3aWR0aD0iNjQuNSIgaGVpZ2h0PSI1MTIiIGZpbGw9IiMxNTgwM2QiIGNsaXAtcGF0aD0idXJsKCNycikiLz48cmVjdCB4PSI2NC4wIiB5PSIwIiB3aWR0aD0iNjQuNSIgaGVpZ2h0PSI1MTIiIGZpbGw9IiMxNmEzNGEiIGNsaXAtcGF0aD0idXJsKCNycikiLz48cmVjdCB4PSIxMjguMCIgeT0iMCIgd2lkdGg9IjY0LjUiIGhlaWdodD0iNTEyIiBmaWxsPSIjMTU4MDNkIiBjbGlwLXBhdGg9InVybCgjcnIpIi8+PHJlY3QgeD0iMTkyLjAiIHk9IjAiIHdpZHRoPSI2NC41IiBoZWlnaHQ9IjUxMiIgZmlsbD0iIzE2YTM0YSIgY2xpcC1wYXRoPSJ1cmwoI3JyKSIvPjxyZWN0IHg9IjI1Ni4wIiB5PSIwIiB3aWR0aD0iNjQuNSIgaGVpZ2h0PSI1MTIiIGZpbGw9IiMxNTgwM2QiIGNsaXAtcGF0aD0idXJsKCNycikiLz48cmVjdCB4PSIzMjAuMCIgeT0iMCIgd2lkdGg9IjY0LjUiIGhlaWdodD0iNTEyIiBmaWxsPSIjMTZhMzRhIiBjbGlwLXBhdGg9InVybCgjcnIpIi8+PHJlY3QgeD0iMzg0LjAiIHk9IjAiIHdpZHRoPSI2NC41IiBoZWlnaHQ9IjUxMiIgZmlsbD0iIzE1ODAzZCIgY2xpcC1wYXRoPSJ1cmwoI3JyKSIvPjxyZWN0IHg9IjQ0OC4wIiB5PSIwIiB3aWR0aD0iNjQuNSIgaGVpZ2h0PSI1MTIiIGZpbGw9IiMxNmEzNGEiIGNsaXAtcGF0aD0idXJsKCNycikiLz4KPGxpbmUgeDE9IjAiIHkxPSIyNTYiIHgyPSI1MTIiIHkyPSIyNTYiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIxMiIgY2xpcC1wYXRoPSJ1cmwoI3JyKSIvPgo8Y2lyY2xlIGN4PSIyNTYiIGN5PSIyNTYiIHI9IjE1MCIgZmlsbD0iIzE1ODAzZCIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjEyIi8+CjxnIGZpbHRlcj0idXJsKCNzZCkiPjxnIGZpbGw9IiNmZmYiPjxwb2x5Z29uIHBvaW50cz0iNjkuNzU5OTk5OTk5OTk5OTksMzQ0LjAgNjkuNzU5OTk5OTk5OTk5OTksMTY4LjAgMTIzLjc1OTk5OTk5OTk5OTk5LDE2OC4wIDE2OC4zMiwyNTYuMCAyMTIuODgsMTY4LjAgMjY2Ljg4LDE2OC4wIDI2Ni44OCwzNDQuMCAyMTIuODgsMzQ0LjAgMjEyLjg4LDI1MS43IDE2OC4zMiwzMDcuMyAxMjMuNzU5OTk5OTk5OTk5OTksMjUxLjcgMTIzLjc1OTk5OTk5OTk5OTk5LDM0NC4wIi8+PHBvbHlnb24gcG9pbnRzPSIyOTAuODgsMTY4LjAgNDQyLjI0LDE2OC4wIDQ0Mi4yNCwyMTkuMyAzOTMuNTYsMjE5LjMgMzkzLjU2LDM0NC4wIDMzOS41NiwzNDQuMCAzMzkuNTYsMjE5LjMgMjkwLjg4LDIxOS4zIi8+PC9nPjwvZz48L3N2Zz4=",
+  "@vestuario-crest.txt",
+  1
+ ],
+ [
+  "pre",
+  "<h1 id=\"teamName\">My Team<small>Control de carga y rendimiento</small></h1>",
+  "<h1 id=\"teamName\">Juvenil A<small>Control de carga y rendimiento · Temporada 26/27</small></h1>",
+  1
+ ],
+ [
+  "post",
+  "myteam-",
+  "vest-",
+  null
+ ],
+ [
+  "post",
+  "'MyTeam_'",
+  "'Vestuario_'",
+  2
+ ],
+ [
+  "post",
+  "`MyTeam_copia_",
+  "`Vestuario_copia_",
+  1
+ ],
+ [
+  "post",
+  "app: 'myteam'",
+  "app: 'vestuario'",
+  1
+ ],
+ [
+  "post",
+  "datos de My Team",
+  "datos de Vestuario",
+  null
+ ],
+ [
+  "post",
+  "const DEFAULT_CFG = { team: 'Mi equipo',",
+  "const DEFAULT_CFG = { team: 'Juvenil A',",
+  1
+ ],
+ [
+  "post",
+  "const DEFAULT_COLOR = '#15803d';\nconst COLOR_PRESETS = [['#15803d', 'Verde césped'], ['#23408e', 'Azul marino'], ['#1e88c8', 'Azul celeste'], ['#0f766e', 'Verde azulado'], ['#c62828', 'Rojo'], ['#8e1b3d', 'Granate'], ['#6a1b9a', 'Morado'], ['#e65100', 'Naranja'], ['#b38600', 'Amarillo oscuro'], ['#263238', 'Negro']];",
+  "const DEFAULT_COLOR = '#23408e';\nconst COLOR_PRESETS = [['#23408e', 'Azul marino'], ['#1e88c8', 'Azul celeste'], ['#0f766e', 'Verde azulado'], ['#2e7d32', 'Verde'], ['#c62828', 'Rojo'], ['#8e1b3d', 'Granate'], ['#6a1b9a', 'Morado'], ['#e65100', 'Naranja'], ['#b38600', 'Amarillo oscuro'], ['#263238', 'Negro']];",
+  1
+ ],
+ [
+  "mid",
+  "window.__APP = true; window.__MYTEAM = true;",
+  "window.__APP = true;",
+  1
+ ],
+ [
+  "mid",
+  "const LS = 'myteam:';",
+  "const LS = 'vest:';",
+  1
+ ],
+ [
+  "mid",
+  "indexedDB.open('myteam', 1)",
+  "indexedDB.open('vestuario', 1)",
+  1
+ ]
+]
