@@ -6601,8 +6601,13 @@ function evEditTest(main, id) {
   const M = evM();
   const d0 = id === 'new' ? null : (M.docs.tests || []).find(x => x.id === id);
   const doc = d0 || { date: todaySerial(), nombre: '', momento: '', results: {} };
-  UI.evAttV = {};
-  const close = () => { UI.editTest = null; UI.editing = false; route(); };
+  const dKey = 'mt-evdraft-' + (store.team || 'main') + '-' + (M.isExt ? M.group.id : '') + '-' + (d0 ? d0.id : 'new');
+  let draft = null; try { draft = JSON.parse(localStorage.getItem(dKey) || 'null'); } catch (_) {}
+  if (draft && !(Date.now() - draft.at < 14 * 864e5)) draft = null;
+  const dropDraft = () => { try { localStorage.removeItem(dKey); } catch (_) {} };
+  let dT = 0; const keepDraft = () => { clearTimeout(dT); dT = setTimeout(() => { const v = {}; main.querySelectorAll('input[id^="t-"], select[id^="t-"]').forEach(el => { v[el.id] = el.value; }); try { localStorage.setItem(dKey, JSON.stringify({ at: Date.now(), v, att: UI.evAttV || {} })); } catch (_) {} }, 250); };
+  UI.evAttV = draft && draft.att ? draft.att : {};
+  const close = () => { clearTimeout(dT); dropDraft(); UI.editTest = null; UI.editing = false; route(); };
   const mom = h('select', { class: 'f', id: 't-mom' }, h('option', { value: '' }, '—'), EV_MOMENTS.map(([k, es, en]) => h('option', { value: k, selected: doc.momento === k }, EV(es, en))));
   main.append(h('div', { class: 'view-head' }, h('div', null, h('h2', null, d0 ? EV('Editar evaluación', 'Edit assessment') : EV('Nueva evaluación física', 'New fitness assessment')),
     h('div', { class: 'sub' }, EV('Deja vacío lo que no se haya medido. El IMC se calcula solo. Se guarda en el móvil y, si la tienes activada, en la copia cifrada de la nube.', 'Leave blank what was not measured. BMI is automatic.')))),
@@ -6642,7 +6647,7 @@ function evEditTest(main, id) {
         const best = h('b', { class: 'ev-best' }, '');
         const upd2 = () => { const ns = vals.filter(v => v !== '' && v != null && !isNaN(+v)).map(Number); const bv = ns.length ? (f[3] < 0 ? Math.min(...ns) : Math.max(...ns)) : null; best.textContent = bv != null ? fmtT(bv, f[4]) : '—'; const r = real(); if (r) { r.value = bv != null ? String(bv) : ''; r.dispatchEvent(new Event('input', { bubbles: true })); } UI.evAttV[key] = vals; };
         const ins = [0, 1, 2].map(j => h('input', { type: 'number', step: 'any', inputmode: 'decimal', class: 'n ev-st-in ev-att', value: vals[j], placeholder: String(j + 1), 'aria-label': `${f[1]} · ${p.name} · ${EV('intento', 'attempt')} ${j + 1}`, enterkeyhint: 'next',
-          oninput: e => { vals[j] = e.target.value; upd2(); UI.editing = true; },
+          oninput: e => { vals[j] = e.target.value; upd2(); UI.editing = true; keepDraft(); },
           onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); const all = [...station.querySelectorAll('.ev-st-in')], ix = all.indexOf(e.target); if (all[ix + 1]) all[ix + 1].focus(); else e.target.blur(); } } }));
         const row = h('label', { class: 'ev-st-row att' }, typeof miniShirt === 'function' ? miniShirt(p.dorsal ?? '', p.pos === 'POR', 22) : null, h('span', { class: 'ev-st-n' }, p.name), ...ins, best);
         setTimeout(() => { const ns = vals.filter(v => v !== '' && !isNaN(+v)).map(Number); best.textContent = ns.length ? fmtT(f[3] < 0 ? Math.min(...ns) : Math.max(...ns), f[4]) : '—'; }, 0);
@@ -6666,11 +6671,17 @@ function evEditTest(main, id) {
     [['test', EV('Por test', 'By test')], ['player', EV('Por jugador', 'By player')]].map(([m, l]) => h('button', { class: 'chip', type: 'button', 'aria-pressed': UI.evMode === m ? 'true' : 'false', onclick: e => { UI.evMode = m; [...e.currentTarget.parentNode.children].forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget ? 'true' : 'false')); applyMode(); } }, h('span', { class: 'sc' }, l))));
   const applyMode = () => { const t = UI.evMode === 'test'; tablePanel.style.display = t ? 'none' : ''; station.style.display = t ? '' : 'none'; if (t) renderStation(); };
   main.append(modeBar, station, tablePanel);
+  if (draft && draft.v) {
+    let n = 0;
+    Object.entries(draft.v).forEach(([id, v]) => { const el = main.querySelector('#' + CSS.escape(id)); if (el && el.value !== v) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); if (v !== '' && id.split('-').length > 2) n++; } });
+    if (n || Object.keys(draft.att || {}).length) { UI.editing = true; if (Date.now() - draft.at > 4000) setTimeout(() => toast(EV('Se han recuperado las mediciones que no habías guardado', 'Unsaved measurements restored')), 300); }
+  }
+  main.addEventListener('input', keepDraft); main.addEventListener('change', keepDraft);
   setTimeout(applyMode, 0);
   const saveBtn = h('button', { class: 'btn primary', type: 'button' }, EV('Guardar evaluación', 'Save assessment'));
   const actions = h('div', { class: 'bar-actions' }, saveBtn, h('button', { class: 'btn', type: 'button', onclick: close }, EV('Cancelar', 'Cancel')));
   if (d0) actions.append(h('button', { class: 'btn danger', type: 'button', onclick: () => actions.replaceChildren(h('div', { class: 'confirm' }, EV('¿Borrar esta evaluación entera?', 'Delete this whole assessment?'),
-    h('button', { class: 'btn sm danger', type: 'button', onclick: async () => { try { await deleteDoc('tests', d0.id); toast(EV('Evaluación borrada', 'Assessment deleted')); UI.testId = null; close(); } catch (e) { toast(errText(e), true); } } }, EV('Sí, borrar', 'Yes, delete')),
+    h('button', { class: 'btn sm danger', type: 'button', onclick: async () => { try { await deleteDoc('tests', d0.id); dropDraft(); toast(EV('Evaluación borrada', 'Assessment deleted')); UI.testId = null; close(); } catch (e) { toast(errText(e), true); } } }, EV('Sí, borrar', 'Yes, delete')),
     h('button', { class: 'btn sm', type: 'button', onclick: () => route() }, 'No'))) }, EV('Borrar evaluación', 'Delete assessment')));
   main.append(actions);
   saveBtn.addEventListener('click', async () => {
@@ -6685,7 +6696,7 @@ function evEditTest(main, id) {
     if (!Object.keys(results).length) { toast(EV('Escribe al menos un resultado', 'Enter at least one result'), true); return; }
     const tid = d0 ? d0.id : 't' + date + '-' + Math.random().toString(36).slice(2, 6);
     saveBtn.disabled = true;
-    try { await writeDoc('tests', tid, { date, nombre: sval('t-name'), momento: sval('t-mom') || null, results, ...(M.isExt ? { grupo: M.group.id } : {}) }); toast(EV('Evaluación guardada', 'Assessment saved')); UI.testId = tid; UI.evTab = 'res'; close(); }
+    try { await writeDoc('tests', tid, { date, nombre: sval('t-name'), momento: sval('t-mom') || null, results, ...(M.isExt ? { grupo: M.group.id } : {}) }); dropDraft(); toast(EV('Evaluación guardada', 'Assessment saved')); UI.testId = tid; UI.evTab = 'res'; close(); }
     catch (e) { toast(errText(e), true); saveBtn.disabled = false; }
   });
 }
@@ -7766,7 +7777,7 @@ function mobileAdapt() {
 const mcSchedule = () => { if (!mcRaf) mcRaf = requestAnimationFrame(mobileAdapt); };
 new MutationObserver(mcSchedule).observe(document.getElementById('main'), { childList: true, subtree: true });
 addEventListener('hashchange', () => setTimeout(() => isMob() && mobileNav(), 0));
-MOB_MQ.addEventListener('change', () => { if (typeof route === 'function') route(); if (!isMob()) { const n = document.getElementById('mnav'); if (n) n.remove(); } else mobileNav(); });
+MOB_MQ.addEventListener('change', () => { if (typeof route === 'function') { const keep = []; document.querySelectorAll('#main input[id], #main select[id], #main textarea[id]').forEach(el => { if (el.type !== 'file') keep.push([el.id, el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value]); }); route(); keep.forEach(([id, v]) => { const el = document.getElementById(id); if (!el) return; if (typeof v === 'boolean') { if (el.checked !== v) { el.checked = v; el.dispatchEvent(new Event('change', { bubbles: true })); } } else if (el.value !== v) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } }); } if (!isMob()) { const n = document.getElementById('mnav'); if (n) n.remove(); } else mobileNav(); });
 // los botones de «Aplicar», pegar respuestas, etc. cambian valores sin avisar: se resincronizan los botones de RPE
 document.addEventListener('click', () => { if (isMob() && document.querySelector('.rc-card')) setTimeout(mcSyncPads, 0); }, true);
 document.addEventListener('input', e => { if (isMob() && e.target && /^r-/.test(e.target.id || '')) mcSyncPads(); }, true);
