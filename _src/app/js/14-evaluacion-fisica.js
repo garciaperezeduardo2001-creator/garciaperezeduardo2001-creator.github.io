@@ -62,6 +62,7 @@ function evSyncFields(cfgDoc) {
   const e = evCfgOf(cfgDoc), off = new Set(e.off || []), list = EV_BASE.filter(f => !off.has(f[0]));
   (e.extras || []).forEach(k => { if (EV_EXTRA[k]) list.push(EV_EXTRA[k]); });
   (e.custom || []).forEach(c => list.push([c.k, c.label, c.unit || '', c.better, c.dec != null ? c.dec : 1]));
+  evSyncQual(e.custom);
   TEST_FIELDS.length = 0; TEST_FIELDS.push(...list);
 }
 // cada vez que se construye el modelo: los tests activos de este equipo y los avisos de carga
@@ -173,12 +174,23 @@ function evAlerts(M) {
 
 /* ---------- cualidades físicas (gráfico en estrella) ---------- */
 const EV_QUAL = [
+  ['fue', 'Fuerza', 'Strength', []],
   ['pot', 'Potencia', 'Power', ['cmj', 'abk']],
   ['acc', 'Aceleración', 'Acceleration', ['v10']],
   ['vel', 'Velocidad', 'Speed', ['v20', 'v30']],
   ['cod', 'Agilidad', 'Agility', ['cod505']],
   ['res', 'Resistencia', 'Endurance', ['ift', 'yoyo']],
+  ['flx', 'Flexibilidad', 'Flexibility', []],
 ];
+const EV_QUAL_BASE = EV_QUAL.map(x => x[3].slice());
+// los tests propios entran en la cualidad que elija el preparador (c.q)
+function evSyncQual(custom) {
+  EV_QUAL.forEach((x, i) => { x[3] = EV_QUAL_BASE[i].slice(); });
+  (custom || []).forEach(c => { const Q = c.q && EV_QUAL.find(x => x[0] === c.q); if (Q) Q[3].push(c.k); });
+}
+const evQualSel = (cur, onch) => h('select', { class: 'f', 'aria-label': EV('Cualidad que mide', 'Quality it measures'), onchange: onch },
+  h('option', { value: '', selected: !cur }, EV('Sin cualidad (no entra en el gráfico)', 'No quality (not in the chart)')),
+  EV_QUAL.map(([q, es, en]) => h('option', { value: q, selected: cur === q }, EV('Cualidad: ', 'Quality: ') + EV(es, en))));
 // puntuación 0–100: con baremo, el tramo «Medio» va de 33 a 66; sin baremo, respecto al equipo (50 = la media)
 function evScore(k, v, gk, mu, sd) {
   if (v == null) return null;
@@ -288,7 +300,7 @@ const EV_TIERS = [ // bronce, plata, oro según el índice
   { k: 'b', es: 'Bronce', en: 'Bronze', g: ['#5a3418', '#a8683a', '#e3ad7c'], ink: '#fff6ec', sub: '#f3d6bb' },
   { k: 's', es: 'Plata', en: 'Silver', g: ['#46525e', '#8d9aa7', '#dfe5ea'], ink: '#ffffff', sub: '#e6ebf0' },
   { k: 'g', es: 'Oro', en: 'Gold', g: ['#6b4a05', '#c99a1c', '#f7e08a'], ink: '#fffaf0', sub: '#fdf0c4' }];
-const EV_ABBR = { pot: ['POT', 'PWR'], acc: ['ACE', 'ACC'], vel: ['VEL', 'SPD'], cod: ['AGI', 'AGI'], res: ['RES', 'END'] };
+const EV_ABBR = { fue: ['FUE', 'STR'], flx: ['FLX', 'FLX'], pot: ['POT', 'PWR'], acc: ['ACE', 'ACC'], vel: ['VEL', 'SPD'], cod: ['AGI', 'AGI'], res: ['RES', 'END'] };
 function evCardSvg(M, p, prof, Q) {
   const T = EV_TIERS[evScoreLv(Q.index) ?? 1], W = 300, H = 430, NS = 'http://www.w3.org/2000/svg';
   const id = 'evc' + Math.random().toString(36).slice(2, 7);
@@ -560,7 +572,7 @@ async function evTeamPdf(t, btn) {
     K.h2(EV('Cómo leer este informe', 'How to read this report'));
     K.para(EV('Cada jugador tiene un índice físico de 0 a 100, que es la media de sus cualidades. Cada cualidad sale de sus tests y se compara con el baremo de su edad: por debajo de 33 es nivel bajo, de 33 a 66 medio y por encima de 66 alto. Si falta el año de nacimiento, se compara con la media del equipo (50).', 'Each player has a fitness index 0–100, the average of their qualities. Each quality comes from its tests and is compared with age norms: below 33 low, 33–66 average, above 66 high. Without a birth year, it is compared with the team average (50).'));
     K.y += 1;
-    K.table([EV('Cualidad', 'Quality'), EV('Tests', 'Tests'), EV('Qué indica', 'What it shows')], EV_QUAL.filter(([q]) => TQ.axes.some(x => x.q === q)).map(([q, es, en, keys]) => [EV(es, en), keys.map(k => evName(k)).join(', '), EV({ pot: 'Fuerza explosiva de piernas: salto, golpeo, duelos', acc: 'Arrancar rápido en los primeros metros', vel: 'Velocidad máxima en carrera', cod: 'Frenar y cambiar de dirección', res: 'Aguantar esfuerzos repetidos y recuperar' }[q], { pot: 'Explosive leg strength', acc: 'Quick start over the first metres', vel: 'Top running speed', cod: 'Braking and changing direction', res: 'Repeated efforts and recovery' }[q])]), [34, 54, 94], ['l', 'l', 'l']);
+    K.table([EV('Cualidad', 'Quality'), EV('Tests', 'Tests'), EV('Qué indica', 'What it shows')], EV_QUAL.filter(([q]) => TQ.axes.some(x => x.q === q)).map(([q, es, en, keys]) => [EV(es, en), keys.map(k => evName(k)).join(', '), EV({ fue: 'Fuerza máxima o de agarre: duelos, protección del balón, prevención', flx: 'Rango de movimiento, prevención de lesiones', pot: 'Fuerza explosiva de piernas: salto, golpeo, duelos', acc: 'Arrancar rápido en los primeros metros', vel: 'Velocidad máxima en carrera', cod: 'Frenar y cambiar de dirección', res: 'Aguantar esfuerzos repetidos y recuperar' }[q], { fue: 'Maximal or grip strength', flx: 'Range of motion, injury prevention', pot: 'Explosive leg strength', acc: 'Quick start over the first metres', vel: 'Top running speed', cod: 'Braking and changing direction', res: 'Repeated efforts and recovery' }[q])]), [34, 54, 94], ['l', 'l', 'l']);
     K.para(EV('Carta del jugador: oro con índice de 67 o más, plata de 33 a 66 y bronce por debajo. Los baremos son orientativos y los ajusta el preparador físico del club.', 'Player card: gold 67+, silver 33–66, bronze below. Norms are a guide set by the club fitness coach.'), { size: 7.5, color: K.muted });
     // una página por jugador
     for (const r of rows) { doc.addPage(); K.y = 16; await evPdfDraw(K, M, r.p); }
@@ -849,18 +861,20 @@ function evCfgView(main) {
   const mk = f => row(f[0], f[1] + (f[2] ? ` (${f[2]})` : ''), { tag: isOn(f[0]) ? EV('✓ en la batería', '✓ in battery') : EV('no incluido', 'not included'), btn: edit ? toggle(f[0]) : null });
   const base = all.filter(f => isOn(f[0])).map(mk);
   const ext = all.filter(f => !isOn(f[0])).map(mk);
-  const cus = custom.map(c => h('details', { class: 'ev-test' }, h('summary', null, h('b', null, c.label + (c.unit ? ` (${c.unit})` : '')), h('span', { class: 'muted' }, EV('propio', 'custom') + ' · ' + (c.better > 0 ? EV('más es mejor', 'higher is better') : EV('menos es mejor', 'lower is better'))),
+  const cus = custom.map(c => h('details', { class: 'ev-test' }, h('summary', null, h('b', null, c.label + (c.unit ? ` (${c.unit})` : '')), h('span', { class: 'muted' }, EV('propio', 'custom') + ' · ' + (c.q && EV_QUAL.find(x => x[0] === c.q) ? EV(...EV_QUAL.find(x => x[0] === c.q).slice(1, 3)) + ' · ' : '') + (c.better > 0 ? EV('más es mejor', 'higher is better') : EV('menos es mejor', 'lower is better'))),
     edit ? h('button', { class: 'btn sm danger', type: 'button', onclick: async ev => { ev.preventDefault(); ev.stopPropagation(); if (!confirm(EV(`¿Quitar el test «${c.label}»? Los resultados ya guardados se conservan pero dejan de mostrarse.`, `Remove “${c.label}”? Saved results are kept but hidden.`))) return; try { await evSave({ custom: custom.filter(x => x.k !== c.k) }); toast(EV('Test quitado', 'Test removed')); } catch (er) { toast(errText(er), true); } } }, EV('Quitar', 'Remove')) : null),
+    edit ? h('div', { class: 'controls', style: 'margin:8px 0' }, evQualSel(c.q, async ev => { const q = ev.target.value; try { await evSave({ custom: custom.map(x => x.k === c.k ? { ...x, q: q || null } : x) }); toast(q ? EV('Test asignado a ', 'Test assigned to ') + ev.target.selectedOptions[0].textContent.replace(/^[^:]*: /, '') : EV('El test ya no entra en el gráfico', 'Test removed from the chart')); } catch (er) { toast(errText(er), true); } })) : null,
     normsEd(c.k) || null));
   const nName = h('input', { type: 'text', class: 'nt-in', placeholder: EV('Ej.: Salto horizontal', 'e.g. Broad jump'), maxlength: 30, 'aria-label': EV('Nombre del test', 'Test name') });
   const nUnit = h('input', { type: 'text', class: 'nt-in', placeholder: EV('cm, s, m, rep…', 'cm, s, m, reps…'), maxlength: 8, style: 'max-width:110px', 'aria-label': EV('Unidad', 'Unit') });
   const nBet = h('select', { class: 'f', 'aria-label': EV('Qué es mejor', 'Which is better') }, h('option', { value: '1' }, EV('Más es mejor', 'Higher is better')), h('option', { value: '-1' }, EV('Menos es mejor', 'Lower is better')));
+  const nQ = evQualSel('', null);
   const add = edit ? h('div', { class: 'panel section-gap' }, h('h3', null, EV('Crear un test propio', 'Create your own test')),
-    h('div', { class: 'controls', style: 'flex-wrap:wrap;gap:8px' }, nName, nUnit, nBet,
+    h('div', { class: 'controls', style: 'flex-wrap:wrap;gap:8px' }, nName, nUnit, nBet, nQ,
       h('button', { class: 'btn primary', type: 'button', onclick: async () => {
         const label = nName.value.trim(); if (!label) { toast(EV('Pon un nombre', 'Add a name'), true); return; }
         if (TEST_FIELDS.some(f => f[1].toLowerCase() === label.toLowerCase())) { toast(EV('Ya hay un test con ese nombre', 'That test already exists'), true); return; }
-        const c = { k: 'c_' + Math.random().toString(36).slice(2, 8), label, unit: nUnit.value.trim(), better: +nBet.value, dec: 1 };
+        const c = { k: 'c_' + Math.random().toString(36).slice(2, 8), label, unit: nUnit.value.trim(), better: +nBet.value, dec: 1, q: nQ.value || null };
         try { await evSave({ custom: custom.concat([c]) }); toast(EV('Test creado: ya aparece al registrar', 'Test created')); } catch (er) { toast(errText(er), true); }
       } }, EV('Crear', 'Create'))),
     h('div', { class: 'sub', style: 'margin-top:6px' }, EV('Puedes ponerle baremo después, abriéndolo en la lista.', 'You can add norms afterwards from the list.'))) : null;
