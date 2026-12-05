@@ -5919,13 +5919,17 @@ function evSyncQual(custom) {
 const evQualSel = (cur, onch) => h('select', { class: 'f', 'aria-label': EV('Cualidad que mide', 'Quality it measures'), onchange: onch },
   h('option', { value: '', selected: !cur }, EV('Sin cualidad (no entra en el gráfico)', 'No quality (not in the chart)')),
   EV_QUAL.map(([q, es, en]) => h('option', { value: q, selected: cur === q }, EV('Cualidad: ', 'Quality: ') + EV(es, en))));
-// puntuación 0–100: con baremo, el tramo «Medio» va de 33 a 66; sin baremo, respecto al equipo (50 = la media)
+// puntuación 0–100: con baremo, el tramo «Medio» va de 33 a 66 (escala suavizada en los extremos); sin baremo, respecto al equipo (50 = la media)
 function evScore(k, v, gk, mu, sd) {
   if (v == null) return null;
   const f = evField(k); if (!f || !f[3]) return null;
   const sg = f[3] > 0 ? 1 : -1, n = gk ? evNorm(k, gk) : null;
   let sc;
-  if (n && n[0] != null && n[1] != null && n[0] !== n[1]) { const a = sg * n[0], b = sg * n[1], w = b - a, lo = a - w, hi = b + w; sc = (sg * v - lo) / (hi - lo) * 100; }
+  if (n && n[0] != null && n[1] != null && n[0] !== n[1]) {
+    // tramo medio (33–67) entre los dos límites; los tramos bajo y alto ocupan el doble de ancho para que una sola etapa no mueva tanto la nota
+    const a = sg * n[0], b = sg * n[1], w = Math.abs(b - a), x = sg * v, A = Math.min(a, b), B = Math.max(a, b);
+    sc = x < A ? 100 / 3 * (x - (A - 2 * w)) / (2 * w) : x <= B ? 100 / 3 + 100 / 3 * (x - A) / w : 200 / 3 + 100 / 3 * (x - B) / (2 * w);
+  }
   else if (mu != null && sd) sc = 50 + sg * (v - mu) / sd * 18;
   else if (mu != null && mu) sc = 50 + sg * (v - mu) / Math.abs(mu) * 250;
   else return null;
