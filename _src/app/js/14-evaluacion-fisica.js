@@ -11,16 +11,16 @@ const EV_EXTRA = {
 const EV_AEROBIC = ['ift', 'yoyo'];
 const EV_MOMENTS = [['pre', 'Inicio de pretemporada', 'Start of pre-season'], ['mid', 'Mitad de temporada', 'Mid-season'], ['end', 'Final de temporada', 'End of season'], ['otro', 'Otro momento', 'Other']];
 const EV_GROUPS = [['U12', 'Alevín o menor', 'U12', 11], ['U14', 'Infantil', 'U14', 13], ['U16', 'Cadete', 'U16', 15], ['U19', 'Juvenil', 'U19', 18], ['SEN', 'Sénior', 'Senior', 199]];
-// baremos orientativos (fútbol masculino): [límite bajo→medio, límite medio→alto]; en tiempos, por debajo es mejor
+// baremos orientativos (fútbol masculino de cantera y categoría regional, dic. 2026): [límite bajo→medio, límite medio→alto]; en tiempos, por debajo es mejor
 const EV_NORMS = {
-  cmj: { U12: [22, 27], U14: [26, 31], U16: [30, 35], U19: [34, 39], SEN: [36, 41] },
-  abk: { U12: [26, 31], U14: [30, 36], U16: [35, 41], U19: [40, 45], SEN: [42, 48] },
-  v10: { U12: [2.05, 1.95], U14: [1.95, 1.85], U16: [1.85, 1.77], U19: [1.8, 1.72], SEN: [1.78, 1.7] },
-  v20: { U12: [3.65, 3.5], U14: [3.45, 3.3], U16: [3.25, 3.12], U19: [3.15, 3.03], SEN: [3.1, 3] },
-  v30: { U12: [5.2, 4.95], U14: [4.85, 4.62], U16: [4.55, 4.35], U19: [4.38, 4.22], SEN: [4.3, 4.15] },
-  cod505: { U12: [2.75, 2.6], U14: [2.62, 2.48], U16: [2.5, 2.38], U19: [2.42, 2.32], SEN: [2.38, 2.28] },
-  ift: { U12: [15.5, 17], U14: [16.5, 18], U16: [17.5, 19], U19: [18.5, 19.5], SEN: [19, 20] },
-  yoyo: { U12: [600, 1000], U14: [900, 1400], U16: [1300, 1800], U19: [1700, 2200], SEN: [1900, 2400] },
+  cmj: { U12: [22, 27], U14: [26, 31], U16: [29, 34], U19: [32, 38], SEN: [33, 39] },
+  abk: { U12: [26, 31], U14: [30, 35], U16: [33, 39], U19: [37, 43], SEN: [38, 45] },
+  v10: { U12: [2.05, 1.95], U14: [1.95, 1.85], U16: [1.86, 1.77], U19: [1.82, 1.73], SEN: [1.8, 1.71] },
+  v20: { U12: [3.65, 3.5], U14: [3.45, 3.3], U16: [3.27, 3.13], U19: [3.18, 3.05], SEN: [3.13, 3.01] },
+  v30: { U12: [5.2, 4.95], U14: [4.85, 4.62], U16: [4.58, 4.38], U19: [4.42, 4.25], SEN: [4.35, 4.18] },
+  cod505: { U12: [2.75, 2.6], U14: [2.62, 2.48], U16: [2.52, 2.4], U19: [2.45, 2.34], SEN: [2.42, 2.31] },
+  ift: { U12: [15, 16.5], U14: [16, 17.5], U16: [17, 18.5], U19: [17.5, 19], SEN: [18, 19.5] },
+  yoyo: { U12: [500, 900], U14: [800, 1200], U16: [1100, 1600], U19: [1400, 1900], SEN: [1600, 2100] },
 };
 // protocolo de cada test
 const EV_INFO = {
@@ -883,7 +883,7 @@ function evCfgView(main) {
       } }, EV('Crear', 'Create'))),
     h('div', { class: 'sub', style: 'margin-top:6px' }, EV('Puedes ponerle baremo después, abriéndolo en la lista.', 'You can add norms afterwards from the list.'))) : null;
   main.append(h('div', { class: 'panel section-gap' }, h('h3', null, EV('Batería de tests', 'Test battery')),
-    h('div', { class: 'sub', style: 'margin:-6px 0 8px' }, EV('Todos los tests son opcionales: añade o quita los que uses. Toca uno para ver cómo se hace y su baremo por edad. Los baremos son orientativos (fútbol masculino, a partir de estudios con jugadores de academia) y puedes ajustarlos a tu club.', 'Tap a test to see the protocol and its age norms. Norms are a guide (male football, from academy-player studies) and you can adjust them.')),
+    h('div', { class: 'sub', style: 'margin:-6px 0 8px' }, EV('Todos los tests son opcionales: añade o quita los que uses. Toca uno para ver cómo se hace y su baremo por edad. Los baremos son orientativos (fútbol masculino, para cantera y categorías regionales) y puedes ajustarlos a tu club.', 'Tap a test to see the protocol and its age norms. Norms are a guide (male football, grassroots and regional level) and you can adjust them.')),
     edit ? h('div', { class: 'ev-auto' }, h('div', null, h('b', null, EV('Baremos a medida de tu club', 'Norms tailored to your club')), h('div', { class: 'sub' }, EV(`Con al menos ${EV_MIN_N} jugadores de la misma edad evaluados, la app calcula los límites para que un tercio quede en cada nivel.`, `With at least ${EV_MIN_N} same-age players assessed, the app sets limits so one third falls in each level.`))),
       h('button', { class: 'btn sm primary', type: 'button', onclick: async () => {
         const all = { ...(evCfg().norms || {}) }; let tests = 0, groups = 0;
@@ -1149,7 +1149,7 @@ async function evPdfDraw(K, M, p) {
     if (!prof.strong.length && !prof.weak.length) K.para(EV('Resultados en la línea del equipo y de su edad, sin puntos especialmente altos ni bajos.', 'Results in line with the team and age group, nothing particularly high or low.'));
     bullet(EV('Cómo puede mejorar', 'How to improve'), prof.weak.map(it => `${evName(it.k)}: ` + EV(...(EV_TIPS[it.k] || EV_TIP_CUSTOM))).concat(prof.strong.length ? [EV('Mantener los puntos fuertes con estímulos de recuerdo semanales (1 sesión corta).', 'Keep strengths with a short weekly top-up session.')] : []), K.accent);
     if (risk) bullet(EV('Carga de entrenamiento', 'Training load'), [EV(`Su ${evName(risk.aer.k)} está ${risk.aer.lv === 0 ? 'en nivel bajo' : 'por debajo de la media'} y esta semana lleva ${risk.why}. Se recomienda ajustar su carga y progresar el trabajo aeróbico.`, `${evName(risk.aer.k)} is low and this week: ${risk.why}. Adjust the load and progress aerobic work.`)], z.warn);
-    K.y += 2; K.para(EV('Baremos orientativos por edad (fútbol masculino, estudios con jugadores de academia), ajustables por el preparador físico. Nivel: Bajo / Medio / Alto según el rango de su edad.', 'Age norms are a guide (male football, academy studies) and can be adjusted by the coach.'), { size: 7, color: K.muted });
+    K.y += 2; K.para(EV('Baremos orientativos por edad (fútbol masculino, cantera y categorías regionales), ajustables por el preparador físico. Nivel: Bajo / Medio / Alto según el rango de su edad.', 'Age norms are a guide (male football, grassroots and regional level) and can be adjusted by the coach.'), { size: 7, color: K.muted });
     return lastDate;
   }
 }
