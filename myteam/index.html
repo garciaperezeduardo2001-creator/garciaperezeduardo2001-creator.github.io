@@ -8111,6 +8111,18 @@ function wellAskPanel(M, plist, getDate) {
         ? WL('Firebase no deja leer el buzón. Revisa que las reglas de Firestore estén publicadas (Firestore → Reglas → pegar → Publicar) y vuelve a intentarlo. Si sigue, mándale a Claude una captura (detalle: ' + em.slice(0, 90) + ').', 'Firebase will not let this device read the inbox. Check the Firestore rules are published and try again.')
         : /Failed to fetch|NetworkError|Load failed/i.test(em) ? WL('No hay conexión. Vuelve a intentarlo o pega los mensajes de WhatsApp.', 'No connection. Try again or paste the WhatsApp messages.')
         : WL('No se pudo comprobar el buzón (' + em.slice(0, 60) + '). Vuelve a intentarlo o pega los mensajes de WhatsApp.', 'Could not check the inbox (' + em.slice(0, 60) + '). Try again or paste the WhatsApp messages.');
+      // la llave existe pero este móvil no puede darse de alta (p. ej. el equipo viene de otra app): buzón nuevo
+      if (/claim 403\/409/.test(em) && canEdit() && !store.fromSnap) cloudSt.append(h('div', { style: 'margin-top:8px;color:var(--ink)' },
+        h('b', null, WL('Solución: crear un buzón nuevo para este equipo', 'Fix: create a new inbox for this team')),
+        h('div', { class: 'sub', style: 'margin:2px 0 6px' }, WL('Este móvil no tiene permiso sobre el buzón antiguo (venía de otra app). Se crea uno nuevo y después mandas el enlace nuevo al grupo. Las respuestas que ya estén en el buzón antiguo solo se ven desde la app donde lo activaste (Vestuario).', 'This phone cannot read the old inbox (it came from another app). A new one is created and you send the new link to the group.')),
+        h('button', { class: 'btn sm primary', type: 'button', onclick: async e => {
+          const b = e.currentTarget; b.disabled = true; b.textContent = WL('Creando…', 'Creating…');
+          try {
+            const c = { ...(store.cache.config.get('main') || {}) }; delete c.nube; await writeDoc('config', 'main', c);
+            await nubeEnable(); toast(WL('Buzón nuevo creado. Ahora pulsa «Enviar al grupo» y pide que usen el enlace nuevo.', 'New inbox created. Now send the new link to the group.'));
+            window.__wellOpen = true; window.__wellLinkOpen = true; route();
+          } catch (err) { console.error(err); nubeExplain(err, b.parentNode); b.disabled = false; b.textContent = WL('Crear buzón nuevo', 'Create new inbox'); }
+        } }, WL('Crear buzón nuevo', 'Create new inbox'))));
     } finally { busy = false; }
   };
   if (k) {
@@ -8141,7 +8153,7 @@ function wellAskPanel(M, plist, getDate) {
     box.append(header, offer, ...step1, ...pasteZone, res);
   }
   ta.addEventListener('paste', () => setTimeout(() => apply(), 0));
-  if (window.__wellOpen) { window.__wellOpen = false; setTimeout(() => { show(true); refreshLink(); }, 0); }
+  if (window.__wellOpen) { window.__wellOpen = false; setTimeout(() => { show(true); refreshLink(); if (window.__wellLinkOpen) { window.__wellLinkOpen = false; const d = box.querySelector('details.wa-more'); if (d) { d.open = true; d.scrollIntoView({ block: 'center' }); } } }, 0); }
   if (!document.getElementById('nube-css')) document.head.append(h('style', { id: 'nube-css' }, `
 #wellAsk details.wa-more { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
 #wellAsk details.wa-more > summary { cursor: pointer; font-weight: 600; color: var(--ink-2); }
