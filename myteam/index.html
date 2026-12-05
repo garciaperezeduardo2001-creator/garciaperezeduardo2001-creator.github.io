@@ -7898,6 +7898,13 @@ function wellBaseUrl() {
   if (/github\.io$/i.test(location.hostname)) return location.origin + '/' + page;
   return 'https://garciaperezeduardo2001-creator.github.io/' + page;
 }
+// antes de compartir el enlace: si este equipo aún no recibe solo, se ofrece activarlo (si no, el enlace es solo de WhatsApp)
+async function wellEnsureCloud() {
+  if (!nubeOn() || nubeKeys() || !canEdit() || store.fromSnap) return true;
+  if (!confirm(WL(`«${(MODEL && MODEL.cfg.team) || ''}» todavía no recibe las respuestas solas: con este enlace los jugadores tendrían que mandarlas por WhatsApp.\n\n¿Activar ahora la recepción automática y compartir el enlace bueno?`, `This team does not receive answers automatically yet: with this link players would have to send them on WhatsApp.\n\nTurn on automatic receiving now and share the right link?`))) return true;
+  try { await nubeEnable(); await new Promise(r => setTimeout(r, 300)); toast(WL('Recepción automática activada', 'Automatic receiving on')); return true; }
+  catch (err) { console.error(err); nubeExplain(err); return false; }
+}
 function wellPhone() { try { return localStorage.getItem('myteam-wellphone') || ''; } catch (_) { return ''; } }
 function wellLink(M) {
   const players = M.players.filter(p => p.estado !== 'Baja');
@@ -8004,11 +8011,12 @@ function wellAskPanel(M, plist, getDate) {
     h('div', { class: 'controls', style: 'margin-top:6px;flex-wrap:nowrap' }, linkOut),
     h('div', { class: 'controls', style: 'margin-top:6px;flex-wrap:wrap' },
       h('button', { class: 'btn sm primary', type: 'button', onclick: async () => {
+        if (!(await wellEnsureCloud())) return;
         const t = shareText();
         if (navigator.share) { try { await navigator.share({ text: t }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
         window.open('https://wa.me/?text=' + encodeURIComponent(t), '_blank', 'noopener');
       } }, WL('Enviar al grupo', 'Send to the group')),
-      h('button', { class: 'btn sm', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(wellLink(M)); toast(WL('Enlace copiado', 'Link copied')); } catch (_) { linkOut.select(); } } }, WL('Copiar enlace', 'Copy link')),
+      h('button', { class: 'btn sm', type: 'button', onclick: async () => { if (!(await wellEnsureCloud())) return; try { await navigator.clipboard.writeText(wellLink(M)); toast(WL('Enlace copiado', 'Link copied')); } catch (_) { linkOut.select(); } } }, WL('Copiar enlace', 'Copy link')),
       h('button', { class: 'btn sm', type: 'button', onclick: () => window.open(wellLink(M) + '&qr=1', '_blank', 'noopener') }, WL('QR para el vestuario', 'QR for the dressing room')),
       h('button', { class: 'btn sm', type: 'button', onclick: () => window.open(wellLink(M), '_blank', 'noopener') }, WL('Probarlo', 'Try it'))),
     h('div', { class: 'sub', style: 'margin-top:4px' }, WL('Si fichas o das de baja a alguien, vuelve a compartir el enlace para que aparezca en la lista.', 'If you add or remove players, share the link again so the list is up to date.'))];
